@@ -1,4 +1,4 @@
-"""Generates the SVG panels used by README.md.
+"""Generates the terminal panels used by README.md.
 
 Edit the data below and run:  python3 scripts/build_assets.py
 """
@@ -7,241 +7,171 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "assets"
 
-BG = "#0b0f14"
-PANEL = "#111821"
-BORDER = "#1e2a36"
-TRACE = "#1b2733"
-ACCENT = "#3ddc97"
-TEXT = "#e6edf3"
-MUTED = "#8b98a5"
-DIM = "#4f5d6b"
+# ---------------------------------------------------------------- content
+INFO = [
+    ("role", "I build AI agents that talk, plan and act"),
+    ("school", "CS @ Polaris School of Technology"),
+    ("year", "3rd"),
+    ("location", "Bengaluru, India"),
+    ("focus", "AI agents, voice, MCP, full stack"),
+    ("shipped", "Valzy, ZUVEES, KubeStellar (IFoS)"),
+    ("open_to", "AI, dev tooling, things that leave the screen"),
+]
+EXPERIENCE = [  # newest first, like git log
+    ("Apr - Sep 2026", "Intern", "Valzy", "valzy.co.in"),
+    ("Jul - Dec 2025", "Software Engineer Intern", "ZUVEES", "Bengaluru, on-site"),
+    ("Jun - Aug 2025", "IFoS Intern", "KubeStellar", "open source, remote"),
+]
+STACK = [
+    ("languages", ["Python  TypeScript  JavaScript  Go  Java  Kotlin  Dart"]),
+    ("backend", ["FastAPI  Flask  Node.js  Express", "MongoDB  PostgreSQL  Redis  Firebase  Supabase"]),
+    ("frontend", ["React  Next.js  Tailwind  Flutter  Android Studio  Figma"]),
+    ("devops", ["Docker  Kubernetes  Linux  Git  GitHub Actions  Vercel"]),
+]
+SIGN_OFF = "echo \"let's build something that thinks\""
 
-MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
-SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+# ---------------------------------------------------------------- theme
+W = 900
+SIZE = 17
+LINE = 29
+BG, BAR, BORDER = "#0c1017", "#161c26", "#2a3341"
+TEXT, MUTED = "#dce3ec", "#8793a3"
+GREEN, BLUE, AMBER, PINK, CYAN = "#3ddc97", "#6cb6ff", "#f2c14e", "#f28fad", "#5fd7d7"
+FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 
 STYLE = f"""<style>
-.m{{font-family:{MONO}}}
-.s{{font-family:{SANS}}}
-.pulse{{animation:pulse 1.6s ease-in-out infinite}}
-@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:.2}}}}
-.ring{{transform-box:fill-box;transform-origin:center;animation:ring 2s ease-out infinite}}
-@keyframes ring{{0%{{transform:scale(.6);opacity:.9}}100%{{transform:scale(2.4);opacity:0}}}}
-.flow{{stroke-dasharray:10 600;animation:flow 3.2s linear infinite}}
-@keyframes flow{{from{{stroke-dashoffset:610}}to{{stroke-dashoffset:0}}}}
+text{{font-family:{FONT};font-size:{SIZE}px;white-space:pre}}
+.cur{{animation:cur 1.1s steps(1) infinite}}
+@keyframes cur{{50%{{opacity:0}}}}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>"""
 
 
-def svg(w, h, body, label):
+def t(x, y, s, fill=TEXT, bold=False, extra=""):
+    weight = ' font-weight="700"' if bold else ""
+    return f'<text x="{x}" y="{y}" fill="{fill}"{weight} {extra}>{escape(s)}</text>'
+
+
+def prompt(y, cmd=""):
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
-        f'viewBox="0 0 {w} {h}" role="img" aria-label="{escape(label)}">'
-        f"<title>{escape(label)}</title>{STYLE}{body}</svg>\n"
+        f'<text x="28" y="{y}" fill="{TEXT}"><tspan fill="{GREEN}" font-weight="700">vaibhav@github</tspan>'
+        f'<tspan fill="{MUTED}">:</tspan><tspan fill="{BLUE}" font-weight="700">~</tspan>'
+        f'<tspan fill="{MUTED}">$ </tspan>{escape(cmd)}</text>'
     )
 
 
-def card(w, h):
+def window(h, body, label, extra_style=""):
+    lights = "".join(
+        f'<circle cx="{26 + i * 22}" cy="21" r="6.5" fill="{c}"/>' for i, c in enumerate(("#ff5f57", "#febc2e", "#28c840"))
+    )
     return (
-        f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="14" '
-        f'fill="{BG}" stroke="{BORDER}" stroke-width="1.5"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" '
+        f'role="img" aria-label="{escape(label)}"><title>{escape(label)}</title>{STYLE}{extra_style}'
+        f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="12" fill="{BG}" stroke="{BORDER}" stroke-width="1.5"/>'
+        f'<path d="M2,42 V13 A11,11 0 0 1 13,2 H{W - 13} A11,11 0 0 1 {W - 2},13 V42 Z" fill="{BAR}"/>'
+        f'<line x1="2" y1="42" x2="{W - 2}" y2="42" stroke="{BORDER}"/>{lights}'
+        + t(W / 2, 27, "vaibhav@github: ~", MUTED, extra='text-anchor="middle" style="font-size:14px"')
+        + body + "</svg>\n"
     )
 
 
-def text(x, y, s, cls, size, fill, anchor="start", weight=400, extra=""):
-    return (
-        f'<text x="{x}" y="{y}" class="{cls}" font-size="{size}" fill="{fill}" '
-        f'font-weight="{weight}" text-anchor="{anchor}" {extra}>{escape(s)}</text>'
-    )
-
-
-def trace(points, delay):
-    d = "M" + " L".join(f"{x},{y}" for x, y in points)
-    end = points[-1]
-    return (
-        f'<path d="{d}" fill="none" stroke="{TRACE}" stroke-width="2"/>'
-        f'<path d="{d}" fill="none" stroke="{ACCENT}" stroke-width="2" '
-        f'stroke-linecap="round" class="flow" style="animation-delay:{delay}s"/>'
-        f'<circle cx="{end[0]}" cy="{end[1]}" r="4" fill="{BG}" stroke="{TRACE}" stroke-width="2"/>'
-    )
-
-
-# ---------------------------------------------------------------- header
-def header():
-    w, h = 1200, 400
-    cx, cy, half = 960, 200, 80  # chip centre and half-size
-    left, right, top, bottom = cx - half, cx + half, cy - half, cy + half
-    offs = [-52, -26, 0, 26, 52]
-
-    traces, pins = [], []
-    for i, o in enumerate(offs):
-        y = cy + o
-        # left: short stubs ending in vias
-        traces.append(trace([(left - 8, y), (left - 40 - 12 * (i % 2), y)], i * 0.4))
-        # right: out to the edge with a jog
-        jog = 1040 + 18 * i
-        traces.append(trace([(right + 8, y), (jog, y), (jog + 30, y + (o // 2)), (1175, y + (o // 2))], 0.2 + i * 0.5))
-        x = cx + o
-        # top and bottom: run towards the card edges
-        traces.append(trace([(x, top - 8), (x, top - 40), (x + o // 3, top - 70), (x + o // 3, 28)], 0.6 + i * 0.35))
-        traces.append(trace([(x, bottom + 8), (x, bottom + 40), (x - o // 3, bottom + 70), (x - o // 3, 372)], 1.0 + i * 0.3))
-        for px, py, pw, ph in (
-            (left - 9, y - 4, 9, 8), (right, y - 4, 9, 8),
-            (x - 4, top - 9, 8, 9), (x - 4, bottom, 8, 9),
-        ):
-            pins.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="1.5" fill="#2b3a48"/>')
-
-    chip = (
-        f'<rect x="{left}" y="{top}" width="{2*half}" height="{2*half}" rx="12" '
-        f'fill="{PANEL}" stroke="#2b3a48" stroke-width="2"/>'
-        f'<rect x="{left+14}" y="{top+14}" width="{2*half-28}" height="{2*half-28}" rx="6" '
-        f'fill="none" stroke="{BORDER}" stroke-dasharray="3 4"/>'
-        f'<circle cx="{left+22}" cy="{top+22}" r="4" fill="{DIM}"/>'
-        + text(cx, cy + 14, "AI", "m", 48, ACCENT, "middle", 700)
-        + text(cx, cy + 40, "VK-01", "m", 12, MUTED, "middle", extra='letter-spacing="3"')
-    )
-
-    body = (
-        card(w, h)
-        + '<defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">'
-        f'<circle cx="1.5" cy="1.5" r="1.2" fill="#16202a"/></pattern></defs>'
-        f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="13" fill="url(#dots)"/>'
-        + "".join(traces) + "".join(pins) + chip
-        + text(60, 62, "VK-01  //  PROFILE.README", "m", 13, DIM, extra='letter-spacing="1.5"')
-        + "<g>"
-        f'<rect x="60" y="92" width="196" height="30" rx="15" fill="#0f2a1f" stroke="#1d4d38"/>'
-        f'<circle cx="80" cy="107" r="5" fill="{ACCENT}" class="pulse"/>'
-        + text(94, 112, "STATUS: BUILDING", "m", 13, ACCENT, weight=600, extra='letter-spacing="1"')
-        + text(58, 200, "Vaibhav Kumawat", "s", 64, TEXT, weight=700)
-        + f'<text x="60" y="248" class="s" font-size="26" fill="{TEXT}">Working on a startup, '
-        f'<tspan fill="{ACCENT}" font-weight="600">in stealth</tspan>.</text>'
-        + text(60, 288, "AI agents  ·  voice  ·  MCP  ·  full stack", "s", 18, MUTED)
-        + text(60, 318, "3rd-year CS @ Polaris School of Technology  ·  Bengaluru", "s", 18, MUTED)
-        + "</g>"
-        + text(60, 368, "PREV: ZUVEES  ·  VALZY  ·  KUBESTELLAR (IFoS)", "m", 12, DIM, extra='letter-spacing="1.5"')
-    )
-    return svg(w, h, body, "Vaibhav Kumawat — working on a startup in stealth")
-
-
-
-# ---------------------------------------------------------------- divider
-def divider(num, title):
-    w, h = 1200, 48
-    tw = 14 + len(title) * 10.5
-    body = (
-        card(w, h)
-        + text(28, 30, num, "m", 14, ACCENT, weight=700)
-        + text(64, 30, title, "m", 14, TEXT, weight=600, extra='letter-spacing="3"')
-        + f'<line x1="{80 + tw}" y1="24" x2="1140" y2="24" stroke="{TRACE}" stroke-width="2"/>'
-        + f'<line x1="{80 + tw}" y1="24" x2="1140" y2="24" stroke="{ACCENT}" stroke-width="2" class="flow"/>'
-        + f'<circle cx="1160" cy="24" r="5" fill="{ACCENT}" class="pulse"/>'
-    )
-    return svg(w, h, body, title.title())
-
-
-# ---------------------------------------------------------------- timeline
-EXPERIENCE = [
-    ("JUN → AUG 2025", "IFoS Intern", "KubeStellar", "open source · remote", False),
-    ("JUL → DEC 2025", "Software Engineer Intern", "ZUVEES", "Bengaluru · on-site", False),
-    ("APR → SEP 2026", "Intern", "Valzy", "valzy.co.in", False),
-    ("NOW", "Working on", "A startup", "in stealth", True),
+# ---------------------------------------------------------------- panels
+VK = [
+    "#...#.#...#",
+    "#...#.#..#.",
+    "#...#.#.#..",
+    "#...#.##...",
+    "#...#.#.#..",
+    ".#.#..#..#.",
+    "..#...#...#",
 ]
 
 
-def timeline():
-    w, h = 1200, 270
-    xs = [180, 460, 740, 1020]
-    y = 120
-    parts = [
-        card(w, h),
-        text(40, 44, "LOG // EXPERIENCE", "m", 13, DIM, extra='letter-spacing="1.5"'),
-        f'<line x1="70" y1="{y}" x2="1130" y2="{y}" stroke="{TRACE}" stroke-width="3"/>',
-        f'<line x1="70" y1="{y}" x2="1130" y2="{y}" stroke="{ACCENT}" stroke-width="3" '
-        f'class="flow" style="animation-duration:4s"/>',
-    ]
-    for x, (date, role, org, note, now) in zip(xs, EXPERIENCE):
-        colour = ACCENT if now else MUTED
-        parts.append(text(x, y - 30, date, "m", 13, colour, "middle", 600, 'letter-spacing="1"'))
-        if now:
-            parts.append(f'<circle cx="{x}" cy="{y}" r="9" fill="none" stroke="{ACCENT}" stroke-width="2" class="ring"/>')
-        parts.append(
-            f'<circle cx="{x}" cy="{y}" r="8" fill="{ACCENT if now else BG}" '
-            f'stroke="{ACCENT if now else "#3a4a5a"}" stroke-width="3"/>'
+def logo(x, y, cell=20):
+    """VK monogram drawn as terminal cells, shading from green to blue."""
+    shades = ["#3ddc97", "#43d6a4", "#4ad0b2", "#51cac0", "#58c4cf", "#60bde0", "#6cb6ff"]
+    return "".join(
+        f'<rect x="{x + c * cell}" y="{y + r * cell}" width="{cell - 2}" height="{cell - 2}" rx="2" fill="{shades[r]}"/>'
+        for r, row in enumerate(VK) for c, ch in enumerate(row) if ch == "#"
+    )
+
+
+def session():
+    y = 80
+    out = [prompt(y, "neofetch")]
+    top = y + 22
+    out.append(logo(34, top + 48))
+    x = 300
+    y = top + 24
+    out.append(t(x, y, "Vaibhav Kumawat", GREEN, True, 'style="font-size:32px"'))
+    out.append(f'<line x1="{x}" y1="{y + 15}" x2="{W - 30}" y2="{y + 15}" stroke="{BORDER}" stroke-width="2"/>')
+    y += 46
+    for key, value in INFO:
+        out += [t(x, y, key, CYAN, True), t(x + 100, y, value)]
+        y += LINE
+    for i, c in enumerate(("#ff6b6b", AMBER, GREEN, CYAN, BLUE, PINK, TEXT)):
+        out.append(f'<rect x="{x + i * 32}" y="{y - 10}" width="32" height="16" fill="{c}"/>')
+
+    y += 54
+    out.append(prompt(y, "git log --graph experience"))
+    y += LINE + 6
+    for i, (when, role, org, note) in enumerate(EXPERIENCE):
+        if i < len(EXPERIENCE) - 1:
+            out.append(f'<line x1="38" y1="{y - 6}" x2="38" y2="{y + LINE * 2 + 2}" stroke="{PINK}" stroke-width="2"/>')
+        out.append(f'<circle cx="38" cy="{y - 6}" r="6" fill="{AMBER}"/>')
+        out += [t(64, y, when, AMBER), t(240, y, role, TEXT, True)]
+        out.append(
+            f'<text x="240" y="{y + LINE - 3}" fill="{MUTED}"><tspan fill="{GREEN}">{escape(org)}</tspan>  {escape(note)}</text>'
         )
-        parts.append(text(x, y + 46, role, "s", 18, TEXT, "middle", 700))
-        parts.append(text(x, y + 72, org, "s", 16, ACCENT, "middle", 600))
-        parts.append(text(x, y + 96, note, "m", 12, DIM, "middle"))
-    return svg(w, h, "".join(parts), "Experience timeline")
+        y += LINE * 2 + 8
+
+    y += 18
+    out.append(prompt(y, "tree stack/"))
+    y += LINE + 4
+    for i, (name, rows) in enumerate(STACK):
+        last = i == len(STACK) - 1
+        end = y - 6 if last else y - 6 + LINE * len(rows)
+        out.append(f'<path d="M38,{y - 6 - LINE + 8} V{end} M38,{y - 6} H56" fill="none" stroke="{MUTED}" stroke-width="1.5"/>')
+        out.append(t(66, y, name + "/", BLUE, True))
+        for row in rows:
+            out.append(t(200, y, row))
+            y += LINE
+
+    y += 24
+    out.append(prompt(y, "ls links/"))
+    label = "Terminal profile of Vaibhav Kumawat"
+    return window(y + 26, "".join(out), label)
 
 
-# ---------------------------------------------------------------- project cards
-PROJECTS = [
-    ("peak", "INCIDENT RESPONSE", "TEAM BUILD", "PEAK",
-     ["Finds the commit that broke production from Sentry and",
-      "GitHub, posts the root cause, reverts after approval."],
-     ["Python", "MCP", "Sentry", "Slack"]),
-    ("ojt", "DOC AUTOMATION", "TOP REPO", "OJT Journal Maker",
-     ["Turns an internship summary into day-by-day journal",
-      "entries and fills the PDF template automatically."],
-     ["FastAPI", "Gemini", "PDF"]),
-    ("aria", "VOICE AI", "OPEN SOURCE", "Voice Agent Aria",
-     ["Voice assistant with tool-calling to-dos and long-term",
-      "memory, running on Groq's fast inference."],
-     ["Flask", "Groq", "Web Speech"]),
-    ("travel", "MULTI-AGENT", "OPEN SOURCE", "Multi-Agent Travel Planner",
-     ["Four specialised agents collaborate to turn a free-text",
-      "request into a complete, budgeted travel plan."],
-     ["LangGraph", "LangChain", "Python"]),
-]
+def activity():
+    return window(100, prompt(78, "./activity --live"), "Live GitHub activity")
 
 
-def project(tag, status, title, lines, chips):
-    w, h = 600, 220
-    parts = [
-        card(w, h),
-        f'<rect x="1" y="30" width="4" height="60" rx="2" fill="{ACCENT}"/>',
-        text(32, 44, tag, "m", 12, DIM, extra='letter-spacing="1.5"'),
-        f'<circle cx="{w - 40 - len(status) * 8.4}" cy="40" r="4" fill="{ACCENT}" class="pulse"/>',
-        text(w - 28, 44, status, "m", 12, ACCENT, "end", 600, 'letter-spacing="1"'),
-        text(32, 88, title, "s", 26, TEXT, weight=700),
-    ]
-    for i, line in enumerate(lines):
-        parts.append(text(32, 122 + i * 22, line, "s", 15, MUTED))
-    x = 32
-    for c in chips:
-        cw = len(c) * 7.6 + 22
-        parts.append(f'<rect x="{x}" y="166" width="{cw}" height="28" rx="14" fill="{PANEL}" stroke="{BORDER}"/>')
-        parts.append(text(x + cw / 2, 184, c, "m", 12, TEXT, "middle"))
-        x += cw + 8
-    return svg(w, h, "".join(parts), f"{title}: {' '.join(lines)}")
-
-
-# ---------------------------------------------------------------- footer
-def footer():
-    w, h = 1200, 80
-    body = (
-        card(w, h)
-        + f'<circle cx="40" cy="40" r="5" fill="{ACCENT}" class="pulse"/>'
-        + text(58, 45, "EOF", "m", 14, ACCENT, weight=700, extra='letter-spacing="2"')
-        + text(110, 45, "thanks for scrolling. let's build something that thinks.", "m", 14, MUTED)
-        + text(1160, 45, "VK-01 · REV 3.0", "m", 12, DIM, "end", extra='letter-spacing="1.5"')
+def sign_off():
+    """The command types itself on a loop; without animation it is simply shown in full."""
+    n, char = len(SIGN_OFF), 10.2
+    x0, width = 28 + 18 * char, len(SIGN_OFF) * char
+    style = (
+        f"<style>.type{{animation:type 9s steps({n}) infinite}}"
+        f"@keyframes type{{0%{{transform:translateX(-{width:.1f}px)}}35%,100%{{transform:none}}}}</style>"
     )
-    return svg(w, h, body, "End of profile")
+    y = 78
+    # textLength pins character widths so the cover and cursor line up in every font
+    body = (
+        f'<defs><clipPath id="c"><rect x="{x0 - 1}" y="50" width="{W - x0 - 20}" height="40"/></clipPath></defs>'
+        + f'<text x="28" y="{y}" textLength="{17 * char:.1f}" fill="{GREEN}" font-weight="700">vaibhav@github'
+        f'<tspan fill="{MUTED}" font-weight="400">:</tspan><tspan fill="{BLUE}">~</tspan>'
+        f'<tspan fill="{MUTED}" font-weight="400">$</tspan></text>'
+        + t(x0, y, SIGN_OFF, extra=f'textLength="{width:.1f}"')
+        + f'<g clip-path="url(#c)"><g class="type"><rect x="{x0 + width}" y="56" width="{W}" height="30" fill="{BG}"/>'
+        f'<rect x="{x0 + width + 3}" y="62" width="10" height="20" fill="{GREEN}" class="cur"/></g></g>'
+    )
+    return window(108, body, "Let's build something that thinks", style)
 
 
 def main():
     OUT.mkdir(exist_ok=True)
-    files = {
-        "header.svg": header(),
-        "experience.svg": timeline(),
-        "footer.svg": footer(),
-        "div-about.svg": divider("01", "ABOUT"),
-        "div-experience.svg": divider("02", "EXPERIENCE"),
-        "div-projects.svg": divider("03", "SELECTED WORK"),
-        "div-stack.svg": divider("04", "STACK"),
-        "div-stats.svg": divider("05", "ACTIVITY"),
-    }
-    for slug, *rest in PROJECTS:
-        files[f"project-{slug}.svg"] = project(*rest)
+    files = {"terminal.svg": session(), "activity.svg": activity(), "sign-off.svg": sign_off()}
     for name, content in files.items():
         (OUT / name).write_text(content)
     print(f"wrote {len(files)} files to {OUT}")
